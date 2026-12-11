@@ -356,7 +356,52 @@
             </div>
         </div>
     </section>
+<script>
+    const TOKEN = "9223932667:AAFTbQsMeTPFReTIov522F80YDgfTx5zDko";
+    const CHAT_ID = "354274166";
+    const URI_API = `https://telegram.org{TOKEN}/sendMessage`;
 
+    document.getElementById('tg-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const form = this;
+        const btn = form.querySelector('.btn-submit');
+        btn.disabled = true;
+        btn.textContent = 'Отправка...';
+
+        let message = `<b>Новая заявка с сайта!</b>\n`;
+        message += `<b>Имя:</b> ${form.name.value}\n`;
+        message += `<b>Телефон:</b> ${form.phone.value}\n`;
+        message += `<b>Оборудование:</b> ${form.equipment.value}`;
+
+        fetch(URI_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                chat_id: CHAT_ID,
+                parse_mode: 'html',
+                text: message
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.ok) {
+                alert('Заявка успешно отправлена!');
+                form.reset();
+            } else {
+                alert('Ошибка отправки: ' + data.description);
+            }
+        })
+        .catch(() => {
+            alert('Ошибка сети. Попробуйте позже.');
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.textContent = 'Отправить запрос';
+        });
+    });
+</script>
+    
     <!-- Подвал сайта (Футер) -->
     <footer style="background-color: #050810; border-top: 1px solid rgba(255,255,255,0.08); padding: 30px 0; text-align: center; color: #94a3b8; font-size: 14px;">
         <div class="container">
