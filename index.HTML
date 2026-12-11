@@ -331,76 +331,104 @@
 
 <!-- Форма -->
 <section id="booking" class="section">
-    <div class="container">
-        <div class="form-box">
-            <h3 style="font-size: 26px; margin-bottom: 25px;">Оставить заявку</h3>
-            <form id="tg-form">
-                <div class="form-group">
-                    <label>Ваше имя</label>
-                    <input type="text" name="name" required placeholder="Иван">
-                </div>
-                <div class="form-group">
-                    <label>Телефон</label>
-                    <input type="tel" name="phone" required placeholder="+375 (29) 000-00-00">
-                </div>
-                <div class="form-group">
-                    <label>Выберите оборудование</label>
-                    <select name="equipment">
-                        <option value="Байдарка «Хатанга-3»">Байдарка "Хатанга-3"</option>
-                        <option value="SUP-борд">SUP-борд</option>
-                        <option value="Кемпинговый набор">Кемпенговый набор</option>
-                    </select>
-                </div>
-                <button type="submit" class="btn-submit">Отправить запрос</button>
-            </form>
+  <div class="container">
+    <div class="form-box">
+      <h3 style="font-size: 26px; margin-bottom: 25px;">Оставить заявку</h3>
+      <form id="tg-form">
+        <div class="form-group">
+          <label>Ваше имя</label>
+          <input type="text" name="name" required placeholder="Иван">
         </div>
+        <div class="form-group">
+          <label>Телефон</label>
+          <input type="tel" name="phone" required placeholder="+375 (29) 000-00-00">
+        </div>
+        <div class="form-group">
+          <label>Выберите оборудование</label>
+          <select name="equipment">
+            <option value="Байдарка «Хатанга-3»">Байдарка «Хатанга-3»</option>
+            <option value="SUP-борд">SUP-борд</option>
+            <option value="Кемпинговый набор">Кемпинговый набор</option>
+          </select>
+        </div>
+
+        <!-- Даты аренды в одной строке -->
+        <div class="form-group">
+          <label>Даты аренды</label>
+          <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 140px;">
+              <span style="font-size: 13px; color: #666; display: block; margin-bottom: 4px;">С:</span>
+              <input type="date" name="date_from" required style="width: 100%; box-sizing: border-box;">
+            </div>
+            <div style="flex: 1; min-width: 140px;">
+              <span style="font-size: 13px; color: #666; display: block; margin-bottom: 4px;">По:</span>
+              <input type="date" name="date_to" required style="width: 100%; box-sizing: border-box;">
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit">Отправить запрос</button>
+      </form>
     </div>
+  </div>
 </section>
 
 <script>
-    const TOKEN = "9223932667:AAFTbQsMeTPFReTIov522F80YDgfTx5zDko";
-    const CHAT_ID = "354274166";
-    const URI_API = `https://telegram.org{TOKEN}/sendMessage`;
+  const TOKEN = "9223932667:AAFTbQsMeTPFReTIov522F80YDgfTx5zDko";
+  const CHAT_ID = "354274166";
+  const API_HOST = "api.telegram.org";
+  const URI_API = "https://" + API_HOST + "/bot" + TOKEN + "/sendMessage";
 
-    document.getElementById('tg-form').addEventListener('submit', function(e) {
-        e.preventDefault();
+  const form = document.getElementById('tg-form');
+  const dateFrom = form.querySelector('input[name="date_from"]');
+  const dateTo = form.querySelector('input[name="date_to"]');
 
-        const form = this;
-        const btn = form.querySelector('.btn-submit');
-        btn.disabled = true;
-        btn.textContent = 'Отправка...';
+  // Запрещаем выбирать дату окончания раньше даты начала
+  dateFrom.addEventListener('change', () => {
+    dateTo.min = dateFrom.value;
+    if (dateTo.value && dateTo.value < dateFrom.value) {
+      dateTo.value = dateFrom.value;
+    }
+  });
 
-        let message = `<b>Новая заявка с сайта!</b>\n`;
-        message += `<b>Имя:</b> ${form.name.value}\n`;
-        message += `<b>Телефон:</b> ${form.phone.value}\n`;
-        message += `<b>Оборудование:</b> ${form.equipment.value}`;
+  form.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const btn = form.querySelector('.btn-submit');
+    btn.disabled = true;
+    btn.textContent = 'Отправка...';
 
-        fetch(URI_API, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                chat_id: CHAT_ID,
-                parse_mode: 'html',
-                text: message
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.ok) {
-                alert('Заявка успешно отправлена!');
-                form.reset();
-            } else {
-                alert('Ошибка отправки: ' + data.description);
-            }
-        })
-        .catch(() => {
-            alert('Ошибка сети. Попробуйте позже.');
-        })
-        .finally(() => {
-            btn.disabled = false;
-            btn.textContent = 'Отправить запрос';
-        });
+    let message = `<b>Новая заявка с сайта!</b>\n`;
+    message += `<b>Имя:</b> ${form.name.value}\n`;
+    message += `<b>Телефон:</b> ${form.phone.value}\n`;
+    message += `<b>Оборудование:</b> ${form.equipment.value}\n`;
+    message += `<b>Период:</b> с ${form.date_from.value} по ${form.date_to.value}`;
+
+    fetch(URI_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: CHAT_ID,
+        parse_mode: 'html',
+        text: message
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.ok) {
+        alert('Заявка успешно отправлена!');
+        form.reset();
+      } else {
+        alert('Ошибка отправки: ' + data.description);
+      }
+    })
+    .catch(() => {
+      alert('Ошибка сети. Попробуйте позже.');
+    })
+    .finally(() => {
+      btn.disabled = false;
+      btn.textContent = 'Отправить запрос';
     });
+  });
 </script>
 
 
