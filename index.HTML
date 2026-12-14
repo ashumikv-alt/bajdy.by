@@ -343,16 +343,30 @@
           <label>Телефон</label>
           <input type="tel" name="phone" required placeholder="+375 (29) 000-00-00">
         </div>
+
         <div class="form-group">
-          <label>Выберите оборудование</label>
-          <select name="equipment">
-            <option value="Байдарка «Хатанга-3»">Байдарка «Хатанга-3»</option>
-            <option value="SUP-борд">SUP-борд</option>
-            <option value="Кемпинговый набор">Кемпинговый набор</option>
-          </select>
+          <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+            <div style="flex: 3; min-width: 200px;">
+              <label>Выберите оборудование</label>
+              <select name="equipment" style="width: 100%; box-sizing: border-box;">
+                <option value="Байдарка «Хатанга-3»" data-price-weekday="70" data-price-weekend="95">
+                  Байдарка «Хатанга-3» (70 / 95 BYN)
+                </option>
+                <option value="SUP-борд" data-price-weekday="30" data-price-weekend="40">
+                  SUP-борд (30 / 40 BYN)
+                </option>
+                <option value="Кемпинговый набор" data-price-weekday="35" data-price-weekend="50">
+                  Кемпинговый набор (35 / 50 BYN)
+                </option>
+              </select>
+            </div>
+            <div style="flex: 1; min-width: 90px;">
+              <label>Кол-во</label>
+              <input type="number" name="quantity" value="1" min="1" max="50" required style="width: 100%; box-sizing: border-box;">
+            </div>
+          </div>
         </div>
 
-        <!-- Даты аренды в одной строке -->
         <div class="form-group">
           <label>Даты аренды</label>
           <div style="display: flex; gap: 15px; flex-wrap: wrap;">
@@ -367,6 +381,11 @@
           </div>
         </div>
 
+        <div id="price-box" style="margin: 20px 0; padding: 12px 0; border-top: 1px solid rgba(128, 128, 128, 0.25); border-bottom: 1px solid rgba(128, 128, 128, 0.25); background: transparent; font-size: 16px;">
+          <div>Итоговая стоимость: <strong id="total-price" style="font-size: 18px;">0 BYN</strong></div>
+          <div id="price-details" style="font-size: 13px; opacity: 0.75; margin-top: 4px; line-height: 1.4;"></div>
+        </div>
+
         <button type="submit" class="btn-submit">Отправить запрос</button>
       </form>
     </div>
@@ -376,60 +395,276 @@
 <script>
   const TOKEN = "9223932667:AAFTbQsMeTPFReTIov522F80YDgfTx5zDko";
   const CHAT_ID = "354274166";
-  const API_HOST = "api.telegram.org";
-  const URI_API = "https://" + API_HOST + "/bot" + TOKEN + "/sendMessage";
+  
+  const TG_HOST = "api.telegram.org";
+  const URI_API = "https://" + TG_HOST + "/bot" + TOKEN + "/sendMessage";
+  
+  const SHEET_URL = "https://script.google.com/macros/s/AKfycbyRNn6aZ3UGdLyA8t5hONI58jhbPi4wzP9wa3IeMxEopzbm0-PpFIn3z5s3pXz8xW4I_g/exec";
+
 
   const form = document.getElementById('tg-form');
+  const equipmentSelect = form.querySelector('select[name="equipment"]');
+  const quantityInput = form.querySelector('input[name="quantity"]');
   const dateFrom = form.querySelector('input[name="date_from"]');
   const dateTo = form.querySelector('input[name="date_to"]');
+  const totalPriceEl = document.getElementById('total-price');
+  const priceDetailsEl = document.getElementById('price-details');
+  const submitBtn = form.querySelector('.btn-submit');
 
-  // Запрещаем выбирать дату окончания раньше даты начала
+  // Создаём блок подсказки об остатках прямо под полем количества
+  const stockInfoEl = document.createElement('div');
+  stockInfoEl.style.fontSize = '13px';
+  stockInfoEl.style.marginTop = '5px';
+  stockInfoEl.style.fontWeight = '500';
+  quantityInput.parentNode.appendChild(stockInfoEl);
+
+  let currentTotal = 0;
+  let currentDays = 0;
+  let currentWeekdays = 0;
+  let currentWeekends = 0;
+  let currentDiscount = 0;
+  let maxAvailable = 10; // Значение по умолчанию до выбора дат
+
+  const todayObj = new Date();
+  const todayStr = todayObj.getFullYear() + '-' +
+    String(todayObj.getMonth() + 1).padStart(2, '0') + '-' +
+    String(todayObj.getDate()).padStart(2, '0');
+  dateFrom.min = todayStr;
+  dateTo.min = todayStr;
+
+  // Запрос реальных остатков из Google Таблицы
+  async function checkAvailability() {
+    if (!dateFrom.value || !dateTo.value) {
+      stockInfoEl.textContent = '';
+      return;
+    }
+
+    stockInfoEl.style.color = '#666';
+    stockInfoEl.textContent = 'Проверяем наличие...';
+    submitBtn.disabled = true;
+
+    const params = new URLSearchParams({
+      equipment: equipmentSelect.value,
+      date_from: dateFrom.value,
+      date_to: dateTo.value
+    });
+
+    try {
+      const res = await fetch(`${SHEET_URL}?${params.toString()}`);
+      const data = await res.json();
+      maxAvailable = Number(data.available) || 0;
+
+      if (maxAvailable <= 0) {
+        stockInfoEl.style.color = '#d93025';
+        stockInfoEl.textContent = 'Нет свободных на эти даты';
+        quantityInput.max = 0;
+        quantityInput.value = 0;
+        submitBtn.disabled = true;
+      } else {
+        stockInfoEl.style.color = '#188038';
+        stockInfoEl.textContent = `Доступно: ${maxAvailable} шт.`;
+        quantityInput.max = maxAvailable;
+        if (Number(quantityInput.value) > maxAvailable) {
+          quantityInput.value = maxAvailable;
+        }
+        if (Number(quantityInput.value) < 1) {
+          quantityInput.value = 1;
+        }
+        submitBtn.disabled = false;
+      }
+      calculatePrice();
+    } catch (err) {
+      console.error('Ошибка проверки остатков:', err);
+      stockInfoEl.textContent = '';
+      submitBtn.disabled = false;
+    }
+  }
+
+  function calculatePrice() {
+    const selectedOption = equipmentSelect.options[equipmentSelect.selectedIndex];
+    const priceWeekday = Number(selectedOption.getAttribute('data-price-weekday')) || 0;
+    const priceWeekend = Number(selectedOption.getAttribute('data-price-weekend')) || 0;
+    const qty = Math.max(0, parseInt(quantityInput.value, 10) || 0);
+
+    if (dateFrom.value && dateTo.value && qty > 0) {
+      const [sYear, sMonth, sDay] = dateFrom.value.split('-').map(Number);
+      const [eYear, eMonth, eDay] = dateTo.value.split('-').map(Number);
+
+      const start = new Date(sYear, sMonth - 1, sDay);
+      const end = new Date(eYear, eMonth - 1, eDay);
+
+      if (end >= start) {
+        let weekdaysCount = 0;
+        let weekendsCount = 0;
+        let currentDate = new Date(start);
+
+        while (currentDate <= end) {
+          const dayOfWeek = currentDate.getDay();
+          if (dayOfWeek === 0 || dayOfWeek === 6) {
+            weekendsCount++;
+          } else {
+            weekdaysCount++;
+          }
+          currentDate.setDate(currentDate.getDate() + 1);
+        }
+
+        const totalDays = weekdaysCount + weekendsCount;
+        currentDays = totalDays;
+        currentWeekdays = weekdaysCount;
+        currentWeekends = weekendsCount;
+
+        if (totalDays > 10) {
+          currentDiscount = 20;
+        } else if (totalDays >= 5) {
+          currentDiscount = 15;
+        } else if (totalDays >= 2) {
+          currentDiscount = 10;
+        } else {
+          currentDiscount = 0;
+        }
+
+        const oneItemBasePrice = (weekdaysCount * priceWeekday) + (weekendsCount * priceWeekend);
+        const totalBasePrice = oneItemBasePrice * qty;
+        const discountAmount = (totalBasePrice * currentDiscount) / 100;
+        currentTotal = Number((totalBasePrice - discountAmount).toFixed(2));
+
+        totalPriceEl.textContent = `${currentTotal} BYN`;
+
+        let daysParts = [];
+        if (weekdaysCount > 0) daysParts.push(`${weekdaysCount} будн. × ${priceWeekday} BYN`);
+        if (weekendsCount > 0) daysParts.push(`${weekendsCount} вых. × ${priceWeekend} BYN`);
+
+        let detailsText = `${daysParts.join(' + ')}`;
+        if (qty > 1) {
+          detailsText += ` (× ${qty} шт.)`;
+        }
+        if (currentDiscount > 0) {
+          detailsText += ` — скидка ${currentDiscount}% (-${Number(discountAmount.toFixed(2))} BYN)`;
+        }
+
+        if (priceDetailsEl) priceDetailsEl.textContent = detailsText;
+        return;
+      }
+    }
+
+    currentDays = 0;
+    currentWeekdays = 0;
+    currentWeekends = 0;
+    currentTotal = 0;
+    currentDiscount = 0;
+    totalPriceEl.textContent = '0 BYN';
+    if (priceDetailsEl) priceDetailsEl.textContent = '';
+  }
+
   dateFrom.addEventListener('change', () => {
-    dateTo.min = dateFrom.value;
+    dateTo.min = dateFrom.value || todayStr;
     if (dateTo.value && dateTo.value < dateFrom.value) {
       dateTo.value = dateFrom.value;
     }
+    calculatePrice();
+    checkAvailability();
   });
 
-  form.addEventListener('submit', function(e) {
-    e.preventDefault();
-    const btn = form.querySelector('.btn-submit');
-    btn.disabled = true;
-    btn.textContent = 'Отправка...';
+  dateTo.addEventListener('change', () => {
+    calculatePrice();
+    checkAvailability();
+  });
 
+  equipmentSelect.addEventListener('change', () => {
+    calculatePrice();
+    checkAvailability();
+  });
+
+  quantityInput.addEventListener('input', () => {
+    if (maxAvailable > 0 && Number(quantityInput.value) > maxAvailable) {
+      quantityInput.value = maxAvailable;
+    }
+    calculatePrice();
+  });
+
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const qty = parseInt(quantityInput.value, 10) || 0;
+    if (qty <= 0 || qty > maxAvailable) {
+      alert(`Выбрано недоступное количество. Максимум на эти даты: ${maxAvailable} шт.`);
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Отправка...';
+
+    let discountText = currentDiscount > 0 ? ` (скидка ${currentDiscount}%)` : '';
+
+    const payload = {
+      name: form.name.value,
+      phone: form.phone.value,
+      equipment: form.equipment.value,
+      quantity: qty,
+      date_from: form.date_from.value,
+      date_to: form.date_to.value
+    };
+
+    // 1. Отправка в Google Таблицу (без no-cors, чтобы получить ответ об остатках)
+    try {
+      const sheetRes = await fetch(SHEET_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const sheetData = await sheetRes.json();
+
+      if (sheetData.result === 'overbooked') {
+        alert(sheetData.message);
+        checkAvailability();
+        submitBtn.textContent = 'Отправить запрос';
+        return;
+      }
+    } catch (err) {
+      console.error('Ошибка отправки в таблицу:', err);
+    }
+
+    // 2. Отправка в Telegram
     let message = `<b>Новая заявка с сайта!</b>\n`;
     message += `<b>Имя:</b> ${form.name.value}\n`;
     message += `<b>Телефон:</b> ${form.phone.value}\n`;
-    message += `<b>Оборудование:</b> ${form.equipment.value}\n`;
-    message += `<b>Период:</b> с ${form.date_from.value} по ${form.date_to.value}`;
+    message += `<b>Оборудование:</b> ${form.equipment.value} — ${qty} шт.\n`;
+    message += `<b>Период:</b> с ${form.date_from.value} по ${form.date_to.value} (${currentDays} дн.: ${currentWeekdays} будн., ${currentWeekends} вых.)\n`;
+    message += `<b>Итоговая стоимость:</b> ${currentTotal} BYN${discountText}`;
 
-    fetch(URI_API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: CHAT_ID,
-        parse_mode: 'html',
-        text: message
-      })
-    })
-    .then(res => res.json())
-    .then(data => {
-      if (data.ok) {
+    try {
+      const tgRes = await fetch(URI_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: CHAT_ID,
+          parse_mode: 'html',
+          text: message
+        })
+      });
+
+      const tgData = await tgRes.json();
+
+      if (tgData.ok) {
         alert('Заявка успешно отправлена!');
         form.reset();
+        stockInfoEl.textContent = '';
+        dateTo.min = todayStr;
+        calculatePrice();
       } else {
-        alert('Ошибка отправки: ' + data.description);
+        alert('Ошибка Telegram: ' + tgData.description);
       }
-    })
-    .catch(() => {
-      alert('Ошибка сети. Попробуйте позже.');
-    })
-    .finally(() => {
-      btn.disabled = false;
-      btn.textContent = 'Отправить запрос';
-    });
+    } catch (err) {
+      alert('Ошибка сети при отправке в Telegram.');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Отправить запрос';
+    }
   });
 </script>
+
+
+
+
 
 
     <!-- Подвал сайта (Футер) -->
