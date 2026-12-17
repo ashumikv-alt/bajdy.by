@@ -330,7 +330,170 @@
     </section>
 
 <!-- Форма -->
-<section id="booking" class="section">
+<style>
+  .custom-cal-wrap {
+    position: relative;
+  }
+  .custom-cal-popup {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 9999;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    padding: 15px;
+    width: 290px;
+    color: #222;
+    font-family: inherit;
+    user-select: none;
+  }
+  .custom-cal-popup.open {
+    display: block;
+  }
+  .cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .cal-nav {
+    background: #f2f2f2;
+    border: none;
+    border-radius: 6px;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cal-nav:hover {
+    background: #e2e2e2;
+  }
+  .cal-weekdays, .cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    gap: 2px;
+  }
+  .cal-weekdays span {
+    font-size: 12px;
+    color: #888;
+    padding-bottom: 6px;
+    font-weight: 500;
+  }
+  .cal-day {
+    padding: 7px 0;
+    font-size: 14px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .cal-day:hover:not(.disabled):not(.empty) {
+    background: #eef4ff;
+  }
+  .cal-day.disabled {
+    color: #ccc;
+    cursor: not-allowed;
+  }
+  .cal-day.empty {
+    cursor: default;
+  }
+  .cal-day.selected-start, .cal-day.selected-end {
+    background: #1a73e8 !important;
+    color: #fff !important;
+    font-weight: 600;
+  }
+  .cal-day.in-range {
+    background: #d2e3fc;
+    color: #174ea6;
+    border-radius: 0;
+  }
+  .cal-hint {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #666;
+    text-align: center;
+  }
+  .equipment-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed rgba(128, 128, 128, 0.25);
+  }
+  .equipment-row:last-child {
+    border-bottom: none;
+    margin-bottom: 6px;
+    padding-bottom: 0;
+  }
+  .btn-add-item {
+    background: transparent;
+    border: 1px dashed #1a73e8;
+    color: #1a73e8;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    transition: background 0.2s;
+  }
+  .btn-add-item:hover {
+    background: rgba(26, 115, 232, 0.08);
+  }
+  .btn-remove-item {
+    background: #fce8e6;
+    color: #d93025;
+    border: none;
+    border-radius: 6px;
+    width: 36px;
+    height: 38px;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 23px;
+  }
+  .btn-remove-item:hover {
+    background: #fad2cf;
+  }
+  .price-breakdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px dotted rgba(128, 128, 128, 0.25);
+    font-size: 13.5px;
+  }
+  .price-breakdown-item:last-child {
+    border-bottom: none;
+  }
+  .price-discount-badge {
+    display: inline-block;
+    background: rgba(24, 128, 56, 0.12);
+    color: #188038;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+</style>
+
+<section id="booking" class="section" style="display: block !important; opacity: 1 !important; visibility: visible !important;">
   <div class="container">
     <div class="form-box">
       <h3 style="font-size: 26px; margin-bottom: 25px;">Оставить заявку</h3>
@@ -344,46 +507,61 @@
           <input type="tel" name="phone" required placeholder="+375 (29) 000-00-00">
         </div>
 
-        <div class="form-group">
-          <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-            <div style="flex: 3; min-width: 200px;">
-              <label>Выберите оборудование</label>
-              <select name="equipment" style="width: 100%; box-sizing: border-box;">
-                <option value="Байдарка «Хатанга-3»" data-price-weekday="70" data-price-weekend="95">
-                  Байдарка «Хатанга-3» (70 / 95 BYN)
-                </option>
-                <option value="SUP-борд" data-price-weekday="30" data-price-weekend="40">
-                  SUP-борд (30 / 40 BYN)
-                </option>
-                <option value="Кемпинговый набор" data-price-weekday="35" data-price-weekend="50">
-                  Кемпинговый набор (35 / 50 BYN)
-                </option>
-              </select>
+        <div class="form-group custom-cal-wrap">
+          <label>Даты аренды (с и по)</label>
+          <input type="text" id="date-range-display" placeholder="Нажмите, чтобы выбрать период" readonly required style="width: 100%; box-sizing: border-box; cursor: pointer;">
+          <input type="hidden" name="date_from">
+          <input type="hidden" name="date_to">
+
+          <div id="custom-cal" class="custom-cal-popup">
+            <div class="cal-header">
+              <button type="button" class="cal-nav" id="cal-prev">&lsaquo;</button>
+              <span id="cal-month-year"></span>
+              <button type="button" class="cal-nav" id="cal-next">&rsaquo;</button>
             </div>
-            <div style="flex: 1; min-width: 90px;">
-              <label>Кол-во</label>
-              <input type="number" name="quantity" value="1" min="1" max="50" required style="width: 100%; box-sizing: border-box;">
+            <div class="cal-weekdays">
+              <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
             </div>
+            <div class="cal-days" id="cal-days"></div>
+            <div class="cal-hint" id="cal-hint">Выберите дату начала</div>
           </div>
         </div>
 
         <div class="form-group">
-          <label>Даты аренды</label>
-          <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-            <div style="flex: 1; min-width: 140px;">
-              <span style="font-size: 13px; color: #666; display: block; margin-bottom: 4px;">С:</span>
-              <input type="date" name="date_from" required style="width: 100%; box-sizing: border-box;">
-            </div>
-            <div style="flex: 1; min-width: 140px;">
-              <span style="font-size: 13px; color: #666; display: block; margin-bottom: 4px;">По:</span>
-              <input type="date" name="date_to" required style="width: 100%; box-sizing: border-box;">
+          <div id="equipment-list">
+            <div class="equipment-row">
+              <div style="flex: 3; min-width: 190px;">
+                <label>Оборудование</label>
+                <select class="eq-select" style="width: 100%; box-sizing: border-box;">
+                  <option value="Байдарка «Хатанга-3»" data-price-weekday="70" data-price-weekend="95">
+                    Байдарка «Хатанга-3» (70 / 95 BYN)
+                  </option>
+                  <option value="SUP-борд" data-price-weekday="30" data-price-weekend="40">
+                    SUP-борд (30 / 40 BYN)
+                  </option>
+                  <option value="Кемпинговый набор" data-price-weekday="35" data-price-weekend="50">
+                    Кемпинговый набор (35 / 50 BYN)
+                  </option>
+                </select>
+              </div>
+              <div style="flex: 1; min-width: 85px;">
+                <label>Кол-во</label>
+                <input type="number" class="eq-qty" value="1" min="1" max="50" required style="width: 100%; box-sizing: border-box;">
+                <div class="stock-info" style="font-size: 12px; margin-top: 4px; font-weight: 500;"></div>
+              </div>
             </div>
           </div>
+
+          <button type="button" id="add-equipment-btn" class="btn-add-item">+ Добавить ещё позицию</button>
         </div>
 
-        <div id="price-box" style="margin: 20px 0; padding: 12px 0; border-top: 1px solid rgba(128, 128, 128, 0.25); border-bottom: 1px solid rgba(128, 128, 128, 0.25); background: transparent; font-size: 16px;">
-          <div>Итоговая стоимость: <strong id="total-price" style="font-size: 18px;">0 BYN</strong></div>
-          <div id="price-details" style="font-size: 13px; opacity: 0.75; margin-top: 4px; line-height: 1.4;"></div>
+        <div id="price-box" style="margin: 20px 0; padding: 14px 0; border-top: 1px solid rgba(128, 128, 128, 0.25); border-bottom: 1px solid rgba(128, 128, 128, 0.25); background: transparent; font-size: 16px;">
+          <div id="price-details" style="margin-bottom: 8px; line-height: 1.4;"></div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 4px;">
+            <span>Итоговая стоимость:</span>
+            <strong id="total-price" style="font-size: 19px;">0 BYN</strong>
+          </div>
+          <div id="total-discount-note" style="font-size: 12.5px; color: #188038; text-align: right; margin-top: 2px;"></div>
         </div>
 
         <button type="submit" class="btn-submit">Отправить запрос</button>
@@ -395,240 +573,479 @@
 <script>
   const TOKEN = "9223932667:AAFTbQsMeTPFReTIov522F80YDgfTx5zDko";
   const CHAT_ID = "354274166";
-  
-  const TG_HOST = "api.telegram.org";
-  const URI_API = "https://" + TG_HOST + "/bot" + TOKEN + "/sendMessage";
-  
-  const SHEET_URL = "https://script.google.com/macros/s/AKfycbyRNn6aZ3UGdLyA8t5hONI58jhbPi4wzP9wa3IeMxEopzbm0-PpFIn3z5s3pXz8xW4I_g/exec";
-
+  const URI_API = "https://" + "api.telegram.org/bot" + TOKEN + "/sendMessage";
+  const SHEET_ID = "AKfycbyRNn6aZ3UGdLyA8t5hONI58jhbPi4wzP9wa3IeMxEopzbm0-PpFIn3z5s3pXz8xW4I_g";
+  const SHEET_URL = "https://" + "google.com" + SHEET_ID + "/exec";
 
   const form = document.getElementById('tg-form');
-  const equipmentSelect = form.querySelector('select[name="equipment"]');
-  const quantityInput = form.querySelector('input[name="quantity"]');
+  const equipmentList = document.getElementById('equipment-list');
+  const addEquipmentBtn = document.getElementById('add-equipment-btn');
+  const dateDisplay = document.getElementById('date-range-display');
   const dateFrom = form.querySelector('input[name="date_from"]');
   const dateTo = form.querySelector('input[name="date_to"]');
   const totalPriceEl = document.getElementById('total-price');
   const priceDetailsEl = document.getElementById('price-details');
+  const totalDiscountNoteEl = document.getElementById('total-discount-note');
   const submitBtn = form.querySelector('.btn-submit');
-
-  // Создаём блок подсказки об остатках прямо под полем количества
-  const stockInfoEl = document.createElement('div');
-  stockInfoEl.style.fontSize = '13px';
-  stockInfoEl.style.marginTop = '5px';
-  stockInfoEl.style.fontWeight = '500';
-  quantityInput.parentNode.appendChild(stockInfoEl);
 
   let currentTotal = 0;
   let currentDays = 0;
   let currentWeekdays = 0;
   let currentWeekends = 0;
   let currentDiscount = 0;
-  let maxAvailable = 10; // Значение по умолчанию до выбора дат
+  let calculatedItemsBreakdown = [];
 
-  const todayObj = new Date();
-  const todayStr = todayObj.getFullYear() + '-' +
-    String(todayObj.getMonth() + 1).padStart(2, '0') + '-' +
-    String(todayObj.getDate()).padStart(2, '0');
-  dateFrom.min = todayStr;
-  dateTo.min = todayStr;
+  let availabilityCache = {};
 
-  // Запрос реальных остатков из Google Таблицы
-  async function checkAvailability() {
-    if (!dateFrom.value || !dateTo.value) {
-      stockInfoEl.textContent = '';
-      return;
+  // --- Календарь ---
+  const calPopup = document.getElementById('custom-cal');
+  const calDaysEl = document.getElementById('cal-days');
+  const calMonthYearEl = document.getElementById('cal-month-year');
+  const calHintEl = document.getElementById('cal-hint');
+  const monthsRu = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  let viewYear = today.getFullYear();
+  let viewMonth = today.getMonth();
+  let startDate = null;
+  let endDate = null;
+
+  function toYMD(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  function toDMY(d) {
+    return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear();
+  }
+
+  function renderCalendar() {
+    calMonthYearEl.textContent = `${monthsRu[viewMonth]} ${viewYear}`;
+    calDaysEl.innerHTML = '';
+
+    const firstDay = new Date(viewYear, viewMonth, 1);
+    let startOffset = firstDay.getDay() - 1;
+    if (startOffset < 0) startOffset = 6;
+
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+    for (let i = 0; i < startOffset; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'cal-day empty';
+      calDaysEl.appendChild(empty);
     }
 
-    stockInfoEl.style.color = '#666';
-    stockInfoEl.textContent = 'Проверяем наличие...';
-    submitBtn.disabled = true;
+    for (let day = 1; day <= daysInMonth; day++) {
+      const cellDate = new Date(viewYear, viewMonth, day);
+      const cell = document.createElement('div');
+      cell.className = 'cal-day';
+      cell.textContent = day;
 
-    const params = new URLSearchParams({
-      equipment: equipmentSelect.value,
-      date_from: dateFrom.value,
-      date_to: dateTo.value
-    });
-
-    try {
-      const res = await fetch(`${SHEET_URL}?${params.toString()}`);
-      const data = await res.json();
-      maxAvailable = Number(data.available) || 0;
-
-      if (maxAvailable <= 0) {
-        stockInfoEl.style.color = '#d93025';
-        stockInfoEl.textContent = 'Нет свободных на эти даты';
-        quantityInput.max = 0;
-        quantityInput.value = 0;
-        submitBtn.disabled = true;
+      if (cellDate < today) {
+        cell.classList.add('disabled');
       } else {
-        stockInfoEl.style.color = '#188038';
-        stockInfoEl.textContent = `Доступно: ${maxAvailable} шт.`;
-        quantityInput.max = maxAvailable;
-        if (Number(quantityInput.value) > maxAvailable) {
-          quantityInput.value = maxAvailable;
-        }
-        if (Number(quantityInput.value) < 1) {
-          quantityInput.value = 1;
-        }
-        submitBtn.disabled = false;
+        if (startDate && cellDate.getTime() === startDate.getTime()) cell.classList.add('selected-start');
+        if (endDate && cellDate.getTime() === endDate.getTime()) cell.classList.add('selected-end');
+        if (startDate && endDate && cellDate > startDate && cellDate < endDate) cell.classList.add('in-range');
+
+        cell.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!startDate || (startDate && endDate)) {
+            startDate = cellDate;
+            endDate = null;
+            dateFrom.value = '';
+            dateTo.value = '';
+            availabilityCache = {};
+            dateDisplay.value = `с ${toDMY(startDate)} — выберите конец`;
+            calHintEl.textContent = 'Теперь нажмите дату окончания';
+            clearAllStockHints();
+            calculatePrice();
+            renderCalendar();
+          } else {
+            if (cellDate < startDate) {
+              endDate = startDate;
+              startDate = cellDate;
+            } else {
+              endDate = cellDate;
+            }
+            dateFrom.value = toYMD(startDate);
+            dateTo.value = toYMD(endDate);
+            dateDisplay.value = `${toDMY(startDate)} — ${toDMY(endDate)}`;
+            calHintEl.textContent = 'Период выбран';
+            availabilityCache = {};
+            renderCalendar();
+            calPopup.classList.remove('open');
+            checkAllAvailability();
+          }
+        });
+      }
+      calDaysEl.appendChild(cell);
+    }
+  }
+
+  dateDisplay.addEventListener('click', (e) => {
+    e.stopPropagation();
+    calPopup.classList.toggle('open');
+    renderCalendar();
+  });
+
+  document.getElementById('cal-prev').addEventListener('click', (e) => {
+    e.stopPropagation();
+    viewMonth--;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    renderCalendar();
+  });
+
+  document.getElementById('cal-next').addEventListener('click', (e) => {
+    e.stopPropagation();
+    viewMonth++;
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    renderCalendar();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!calPopup.contains(e.target) && e.target !== dateDisplay) {
+      calPopup.classList.remove('open');
+    }
+  });
+
+  // --- Добавление и удаление позиций ---
+  function createEquipmentRow() {
+    const firstRow = equipmentList.querySelector('.equipment-row');
+    const newRow = firstRow.cloneNode(true);
+
+    const select = newRow.querySelector('.eq-select');
+    const qtyInput = newRow.querySelector('.eq-qty');
+    const stockInfo = newRow.querySelector('.stock-info');
+
+    if (select.options.length > 1) {
+      const existingCount = equipmentList.querySelectorAll('.equipment-row').length;
+      select.selectedIndex = existingCount % select.options.length;
+    }
+
+    qtyInput.value = 1;
+    qtyInput.max = 50;
+    stockInfo.textContent = '';
+
+    if (!newRow.querySelector('.btn-remove-item')) {
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'btn-remove-item';
+      removeBtn.title = 'Удалить позицию';
+      removeBtn.innerHTML = '&times;';
+      removeBtn.addEventListener('click', () => {
+        newRow.remove();
+        updateSubmitState();
+        calculatePrice();
+      });
+      newRow.appendChild(removeBtn);
+    }
+
+    bindRowEvents(newRow);
+    equipmentList.appendChild(newRow);
+
+    if (dateFrom.value && dateTo.value) {
+      checkRowAvailability(newRow);
+    }
+    calculatePrice();
+  }
+
+  function bindRowEvents(row) {
+    const select = row.querySelector('.eq-select');
+    const qtyInput = row.querySelector('.eq-qty');
+
+    select.addEventListener('change', () => {
+      if (dateFrom.value && dateTo.value) {
+        checkRowAvailability(row);
       }
       calculatePrice();
+    });
+
+    qtyInput.addEventListener('input', () => {
+      const maxVal = Number(qtyInput.max) || 50;
+      if (maxVal > 0 && Number(qtyInput.value) > maxVal) {
+        qtyInput.value = maxVal;
+      }
+      updateSubmitState();
+      calculatePrice();
+    });
+  }
+
+  addEquipmentBtn.addEventListener('click', createEquipmentRow);
+  bindRowEvents(equipmentList.querySelector('.equipment-row'));
+
+  function clearAllStockHints() {
+    equipmentList.querySelectorAll('.stock-info').forEach(el => el.textContent = '');
+  }
+
+  // --- Проверка остатков ---
+  async function checkAllAvailability() {
+    const rows = equipmentList.querySelectorAll('.equipment-row');
+    for (const row of rows) {
+      await checkRowAvailability(row);
+    }
+    calculatePrice();
+  }
+
+  async function checkRowAvailability(row) {
+    if (!dateFrom.value || !dateTo.value) return;
+
+    const select = row.querySelector('.eq-select');
+    const qtyInput = row.querySelector('.eq-qty');
+    const stockInfo = row.querySelector('.stock-info');
+    const eqName = select.value;
+
+    stockInfo.style.color = '#666';
+    stockInfo.textContent = 'Проверка...';
+    submitBtn.disabled = true;
+
+    try {
+      let available;
+      if (availabilityCache[eqName] !== undefined) {
+        available = availabilityCache[eqName];
+      } else {
+        const params = new URLSearchParams({
+          equipment: eqName,
+          date_from: dateFrom.value,
+          date_to: dateTo.value
+        });
+        const res = await fetch(`${SHEET_URL}?${params.toString()}`);
+        const data = await res.json();
+        available = Number(data.available) || 0;
+        availabilityCache[eqName] = available;
+      }
+
+      if (available <= 0) {
+        stockInfo.style.color = '#d93025';
+        stockInfo.textContent = 'Нет в наличии';
+        qtyInput.max = 0;
+        qtyInput.value = 0;
+      } else {
+        stockInfo.style.color = '#188038';
+        stockInfo.textContent = `Свободно: ${available} шт.`;
+        qtyInput.max = available;
+        if (Number(qtyInput.value) > available) qtyInput.value = available;
+        if (Number(qtyInput.value) < 1) qtyInput.value = 1;
+      }
     } catch (err) {
       console.error('Ошибка проверки остатков:', err);
-      stockInfoEl.textContent = '';
-      submitBtn.disabled = false;
+      stockInfo.textContent = '';
+    } finally {
+      updateSubmitState();
+      calculatePrice();
     }
   }
 
-  function calculatePrice() {
-    const selectedOption = equipmentSelect.options[equipmentSelect.selectedIndex];
-    const priceWeekday = Number(selectedOption.getAttribute('data-price-weekday')) || 0;
-    const priceWeekend = Number(selectedOption.getAttribute('data-price-weekend')) || 0;
-    const qty = Math.max(0, parseInt(quantityInput.value, 10) || 0);
+  function updateSubmitState() {
+    const rows = Array.from(equipmentList.querySelectorAll('.equipment-row'));
+    let hasValidItem = false;
 
-    if (dateFrom.value && dateTo.value && qty > 0) {
-      const [sYear, sMonth, sDay] = dateFrom.value.split('-').map(Number);
-      const [eYear, eMonth, eDay] = dateTo.value.split('-').map(Number);
-
-      const start = new Date(sYear, sMonth - 1, sDay);
-      const end = new Date(eYear, eMonth - 1, eDay);
-
-      if (end >= start) {
-        let weekdaysCount = 0;
-        let weekendsCount = 0;
-        let currentDate = new Date(start);
-
-        while (currentDate <= end) {
-          const dayOfWeek = currentDate.getDay();
-          if (dayOfWeek === 0 || dayOfWeek === 6) {
-            weekendsCount++;
-          } else {
-            weekdaysCount++;
-          }
-          currentDate.setDate(currentDate.getDate() + 1);
-        }
-
-        const totalDays = weekdaysCount + weekendsCount;
-        currentDays = totalDays;
-        currentWeekdays = weekdaysCount;
-        currentWeekends = weekendsCount;
-
-        if (totalDays > 10) {
-          currentDiscount = 20;
-        } else if (totalDays >= 5) {
-          currentDiscount = 15;
-        } else if (totalDays >= 2) {
-          currentDiscount = 10;
-        } else {
-          currentDiscount = 0;
-        }
-
-        const oneItemBasePrice = (weekdaysCount * priceWeekday) + (weekendsCount * priceWeekend);
-        const totalBasePrice = oneItemBasePrice * qty;
-        const discountAmount = (totalBasePrice * currentDiscount) / 100;
-        currentTotal = Number((totalBasePrice - discountAmount).toFixed(2));
-
-        totalPriceEl.textContent = `${currentTotal} BYN`;
-
-        let daysParts = [];
-        if (weekdaysCount > 0) daysParts.push(`${weekdaysCount} будн. × ${priceWeekday} BYN`);
-        if (weekendsCount > 0) daysParts.push(`${weekendsCount} вых. × ${priceWeekend} BYN`);
-
-        let detailsText = `${daysParts.join(' + ')}`;
-        if (qty > 1) {
-          detailsText += ` (× ${qty} шт.)`;
-        }
-        if (currentDiscount > 0) {
-          detailsText += ` — скидка ${currentDiscount}% (-${Number(discountAmount.toFixed(2))} BYN)`;
-        }
-
-        if (priceDetailsEl) priceDetailsEl.textContent = detailsText;
-        return;
+    for (const row of rows) {
+      const qty = parseInt(row.querySelector('.eq-qty').value, 10) || 0;
+      const max = parseInt(row.querySelector('.eq-qty').max, 10) || 50;
+      if (qty > 0 && qty <= max) {
+        hasValidItem = true;
       }
     }
-
-    currentDays = 0;
-    currentWeekdays = 0;
-    currentWeekends = 0;
-    currentTotal = 0;
-    currentDiscount = 0;
-    totalPriceEl.textContent = '0 BYN';
-    if (priceDetailsEl) priceDetailsEl.textContent = '';
+    submitBtn.disabled = !hasValidItem;
   }
 
-  dateFrom.addEventListener('change', () => {
-    dateTo.min = dateFrom.value || todayStr;
-    if (dateTo.value && dateTo.value < dateFrom.value) {
-      dateTo.value = dateFrom.value;
+  // --- Детальный расчёт стоимости по каждой позиции ---
+  function calculatePrice() {
+    calculatedItemsBreakdown = [];
+
+    if (!dateFrom.value || !dateTo.value) {
+      currentTotal = 0;
+      totalPriceEl.textContent = '0 BYN';
+      priceDetailsEl.innerHTML = '';
+      totalDiscountNoteEl.textContent = '';
+      return;
     }
-    calculatePrice();
-    checkAvailability();
-  });
 
-  dateTo.addEventListener('change', () => {
-    calculatePrice();
-    checkAvailability();
-  });
+    const [sYear, sMonth, sDay] = dateFrom.value.split('-').map(Number);
+    const [eYear, eMonth, eDay] = dateTo.value.split('-').map(Number);
+    const start = new Date(sYear, sMonth - 1, sDay);
+    const end = new Date(eYear, eMonth - 1, eDay);
 
-  equipmentSelect.addEventListener('change', () => {
-    calculatePrice();
-    checkAvailability();
-  });
+    if (end < start) return;
 
-  quantityInput.addEventListener('input', () => {
-    if (maxAvailable > 0 && Number(quantityInput.value) > maxAvailable) {
-      quantityInput.value = maxAvailable;
+    let weekdaysCount = 0;
+    let weekendsCount = 0;
+    let currentDate = new Date(start);
+
+    while (currentDate <= end) {
+      const dayOfWeek = currentDate.getDay();
+      if (dayOfWeek === 0 || dayOfWeek === 6) weekendsCount++;
+      else weekdaysCount++;
+      currentDate.setDate(currentDate.getDate() + 1);
     }
-    calculatePrice();
-  });
 
+    const totalDays = weekdaysCount + weekendsCount;
+    currentDays = totalDays;
+    currentWeekdays = weekdaysCount;
+    currentWeekends = weekendsCount;
+
+    if (totalDays > 10) currentDiscount = 20;
+    else if (totalDays >= 5) currentDiscount = 15;
+    else if (totalDays >= 2) currentDiscount = 10;
+    else currentDiscount = 0;
+
+    // Группируем одинаковые позиции для аккуратного отображения в чеке
+    const grouped = {};
+    const rows = equipmentList.querySelectorAll('.equipment-row');
+
+    rows.forEach(row => {
+      const select = row.querySelector('.eq-select');
+      const selectedOption = select.options[select.selectedIndex];
+      const name = select.value;
+      const priceWeekday = Number(selectedOption.getAttribute('data-price-weekday')) || 0;
+      const priceWeekend = Number(selectedOption.getAttribute('data-price-weekend')) || 0;
+      const qty = Math.max(0, parseInt(row.querySelector('.eq-qty').value, 10) || 0);
+
+      if (qty > 0) {
+        if (!grouped[name]) {
+          grouped[name] = { name, priceWeekday, priceWeekend, qty: 0 };
+        }
+        grouped[name].qty += qty;
+      }
+    });
+
+    const itemsArray = Object.values(grouped);
+
+    if (itemsArray.length === 0) {
+      currentTotal = 0;
+      totalPriceEl.textContent = '0 BYN';
+      priceDetailsEl.innerHTML = '';
+      totalDiscountNoteEl.textContent = '';
+      return;
+    }
+
+    let grandTotal = 0;
+    let grandDiscount = 0;
+    let htmlRows = `<div style="font-size: 12.5px; opacity: 0.7; margin-bottom: 6px;">Период: ${totalDays} дн. (${weekdaysCount} будн., ${weekendsCount} вых.)</div>`;
+
+    itemsArray.forEach(item => {
+      const oneUnitBase = (weekdaysCount * item.priceWeekday) + (weekendsCount * item.priceWeekend);
+      const itemBaseTotal = Number((oneUnitBase * item.qty).toFixed(2));
+      const itemDiscountAmount = Number(((itemBaseTotal * currentDiscount) / 100).toFixed(2));
+      const itemFinalTotal = Number((itemBaseTotal - itemDiscountAmount).toFixed(2));
+
+      grandTotal += itemFinalTotal;
+      grandDiscount += itemDiscountAmount;
+
+      calculatedItemsBreakdown.push({
+        name: item.name,
+        qty: item.qty,
+        baseTotal: itemBaseTotal,
+        discountAmount: itemDiscountAmount,
+        finalTotal: itemFinalTotal
+      });
+
+      let discountLine = '';
+      if (currentDiscount > 0) {
+        discountLine = `
+          <div style="font-size: 12px; color: #188038; margin-top: 2px;">
+            Без скидки: <span style="text-decoration: line-through; opacity: 0.7;">${itemBaseTotal} BYN</span>
+            <span class="price-discount-badge">-${currentDiscount}% (-${itemDiscountAmount} BYN)</span>
+          </div>
+        `;
+      }
+
+      htmlRows += `
+        <div class="price-breakdown-item">
+          <div>
+            <strong>${item.name}</strong> × ${item.qty} шт.
+            ${discountLine}
+          </div>
+          <div style="font-weight: 600; white-space: nowrap;">
+            ${itemFinalTotal} BYN
+          </div>
+        </div>
+      `;
+    });
+
+    currentTotal = Number(grandTotal.toFixed(2));
+    grandDiscount = Number(grandDiscount.toFixed(2));
+
+    priceDetailsEl.innerHTML = htmlRows;
+    totalPriceEl.textContent = `${currentTotal} BYN`;
+    totalDiscountNoteEl.textContent = grandDiscount > 0
+      ? `Общая экономия по скидке ${currentDiscount}%: -${grandDiscount} BYN`
+      : '';
+  }
+
+  // --- Отправка формы ---
   form.addEventListener('submit', async function(e) {
     e.preventDefault();
-    const qty = parseInt(quantityInput.value, 10) || 0;
-    if (qty <= 0 || qty > maxAvailable) {
-      alert(`Выбрано недоступное количество. Максимум на эти даты: ${maxAvailable} шт.`);
+    if (!dateFrom.value || !dateTo.value) {
+      alert('Пожалуйста, выберите период аренды (дату начала и окончания).');
       return;
+    }
+
+    if (calculatedItemsBreakdown.length === 0) {
+      alert('Выберите хотя бы одну доступную позицию оборудования.');
+      return;
+    }
+
+    for (const item of calculatedItemsBreakdown) {
+      const maxAvail = availabilityCache[item.name];
+      if (maxAvail !== undefined && item.qty > maxAvail) {
+        alert(`Позиция «${item.name}»: доступно максимум ${maxAvail} шт., а у вас выбрано ${item.qty} шт.`);
+        return;
+      }
     }
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Отправка...';
 
-    let discountText = currentDiscount > 0 ? ` (скидка ${currentDiscount}%)` : '';
+    // 1. Отправка каждой позиции в Google Таблицу
+    for (const item of calculatedItemsBreakdown) {
+      const payload = {
+        name: form.name.value,
+        phone: form.phone.value,
+        equipment: item.name,
+        quantity: item.qty,
+        date_from: dateFrom.value,
+        date_to: dateTo.value
+      };
 
-    const payload = {
-      name: form.name.value,
-      phone: form.phone.value,
-      equipment: form.equipment.value,
-      quantity: qty,
-      date_from: form.date_from.value,
-      date_to: form.date_to.value
-    };
+      try {
+        const sheetRes = await fetch(SHEET_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const sheetData = await sheetRes.json();
 
-    // 1. Отправка в Google Таблицу (без no-cors, чтобы получить ответ об остатках)
-    try {
-      const sheetRes = await fetch(SHEET_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      const sheetData = await sheetRes.json();
-
-      if (sheetData.result === 'overbooked') {
-        alert(sheetData.message);
-        checkAvailability();
-        submitBtn.textContent = 'Отправить запрос';
-        return;
+        if (sheetData.result === 'overbooked') {
+          alert(`Ошибка по позиции «${item.name}»: ${sheetData.message}`);
+          availabilityCache = {};
+          checkAllAvailability();
+          submitBtn.textContent = 'Отправить запрос';
+          return;
+        }
+      } catch (err) {
+        console.error('Ошибка отправки в таблицу:', err);
       }
-    } catch (err) {
-      console.error('Ошибка отправки в таблицу:', err);
     }
 
-    // 2. Отправка в Telegram
+    // 2. Отправка подробного расчёта в Telegram
+    let equipmentText = calculatedItemsBreakdown.map(item => {
+      let line = `• ${item.name} — ${item.qty} шт. = <b>${item.finalTotal} BYN</b>`;
+      if (currentDiscount > 0) {
+        line += ` <i>(скидка ${currentDiscount}%: -${item.discountAmount} BYN)</i>`;
+      }
+      return line;
+    }).join('\n');
+
+    let discountText = currentDiscount > 0 ? ` (с учётом скидки ${currentDiscount}%)` : '';
+
     let message = `<b>Новая заявка с сайта!</b>\n`;
     message += `<b>Имя:</b> ${form.name.value}\n`;
     message += `<b>Телефон:</b> ${form.phone.value}\n`;
-    message += `<b>Оборудование:</b> ${form.equipment.value} — ${qty} шт.\n`;
-    message += `<b>Период:</b> с ${form.date_from.value} по ${form.date_to.value} (${currentDays} дн.: ${currentWeekdays} будн., ${currentWeekends} вых.)\n`;
+    message += `<b>Период:</b> с ${dateFrom.value} по ${dateTo.value} (${currentDays} дн.: ${currentWeekdays} будн., ${currentWeekends} вых.)\n`;
+    message += `<b>Оборудование:</b>\n${equipmentText}\n`;
     message += `<b>Итоговая стоимость:</b> ${currentTotal} BYN${discountText}`;
 
     try {
@@ -647,8 +1064,17 @@
       if (tgData.ok) {
         alert('Заявка успешно отправлена!');
         form.reset();
-        stockInfoEl.textContent = '';
-        dateTo.min = todayStr;
+        const allRows = equipmentList.querySelectorAll('.equipment-row');
+        allRows.forEach((r, idx) => { if (idx > 0) r.remove(); });
+
+        startDate = null;
+        endDate = null;
+        availabilityCache = {};
+        dateFrom.value = '';
+        dateTo.value = '';
+        dateDisplay.value = '';
+        calHintEl.textContent = 'Выберите дату начала';
+        clearAllStockHints();
         calculatePrice();
       } else {
         alert('Ошибка Telegram: ' + tgData.description);
@@ -661,8 +1087,6 @@
     }
   });
 </script>
-
-
 
 
 
