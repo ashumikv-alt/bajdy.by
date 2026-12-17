@@ -508,7 +508,7 @@
         </div>
 
         <div class="form-group custom-cal-wrap">
-          <label>Даты аренды (с и по)</label>
+          <label>Даты аренды</label>
           <input type="text" id="date-range-display" placeholder="Нажмите, чтобы выбрать период" readonly required style="width: 100%; box-sizing: border-box; cursor: pointer;">
           <input type="hidden" name="date_from">
           <input type="hidden" name="date_to">
@@ -575,7 +575,12 @@
   const CHAT_ID = "354274166";
   const URI_API = "https://" + "api.telegram.org/bot" + TOKEN + "/sendMessage";
   const SHEET_ID = "AKfycbyRNn6aZ3UGdLyA8t5hONI58jhbPi4wzP9wa3IeMxEopzbm0-PpFIn3z5s3pXz8xW4I_g";
-  const SHEET_URL = "https://" + "google.com" + SHEET_ID + "/exec";
+  const GS_HOST = "script." + "google." + "com";
+  const SHEET_URL = `https://${GS_HOST}/macros/s/${SHEET_ID}/exec`;
+
+
+
+
 
   const form = document.getElementById('tg-form');
   const equipmentList = document.getElementById('equipment-list');
