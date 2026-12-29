@@ -1103,7 +1103,86 @@
         </div>
     </footer>
 
+<!-- Полноэкранная заставка поверх сайта -->
+<div id="promo-overlay" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9998; display: flex; align-items: center; justify-content: center; text-align: center; color: #ffffff; background-color: #000000; transition: opacity 0.4s ease;">
+  
+  <!-- Фоновое фото (замените ссылку в src на свою) -->
+  <img src="Vlad.jpg" alt="В творческом отпуске" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; filter: brightness(0.55);">
 
+  <!-- Кнопка закрытия «×» в правом верхнем углу -->
+  <button id="close-promo-btn" aria-label="Закрыть" style="position: absolute; top: 20px; right: 25px; z-index: 3; background: rgba(0, 0, 0, 0.5); color: #ffffff; border: 2px solid rgba(255, 255, 255, 0.7); border-radius: 50%; width: 44px; height: 44px; font-size: 28px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;">&times;</button>
+
+  <!-- Текст и кнопка поверх фото -->
+  <div style="position: relative; z-index: 2; max-width: 800px; padding: 20px; font-family: sans-serif;">
+    <h2 style="font-size: 38px; margin: 0 0 15px 0;">В творческом отпуске</h2>
+    <p style="font-size: 20px; margin: 0 0 25px 0;"></p>
+    <a href="#order" id="promo-action-btn" style="display: inline-block; padding: 15px 35px; background-color: #ff6600; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 8px; font-size: 18px;">Забронировать</a>
+
+
+  </div>
+</div>
+
+<!-- Слой для снега поверх заставки и всего сайта -->
+<div id="global-snow-layer" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 9999; pointer-events: none; overflow: hidden;"></div>
+
+<script>
+  (function() {
+    // 1. Логика закрытия заставки
+    const overlay = document.getElementById('promo-overlay');
+    const closeBtn = document.getElementById('close-promo-btn');
+    const actionBtn = document.getElementById('promo-action-btn');
+
+    function closeOverlay() {
+      overlay.style.opacity = '0';
+      setTimeout(() => {
+        overlay.style.display = 'none';
+      }, 400);
+    }
+
+    // Закрытие по крестику, кнопке действия или клавише Esc
+    closeBtn.addEventListener('click', closeOverlay);
+    actionBtn.addEventListener('click', closeOverlay);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeOverlay();
+    });
+
+    // 2. Генерация снега поверх всего экрана
+    const snowContainer = document.getElementById('global-snow-layer');
+
+    function createSnowflake() {
+      const snowflake = document.createElement('div');
+      const size = Math.random() * 5 + 3 + 'px';
+      const duration = Math.random() * 5 + 4;
+
+      Object.assign(snowflake.style, {
+        position: 'absolute',
+        top: '-10px',
+        left: Math.random() * 100 + 'vw',
+        width: size,
+        height: size,
+        backgroundColor: '#ffffff',
+        borderRadius: '50%',
+        opacity: Math.random() * 0.7 + 0.3,
+        boxShadow: '0 0 5px rgba(255,255,255,0.8)',
+        transition: `transform ${duration}s linear`
+      });
+
+      snowContainer.appendChild(snowflake);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          snowflake.style.transform = 'translateY(105vh)';
+        });
+      });
+
+      setTimeout(() => {
+        snowflake.remove();
+      }, duration * 1000);
+    }
+
+    setInterval(createSnowflake, 120);
+  })();
+</script>
     
 </body>
 </html>
